@@ -2,95 +2,99 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>J.R. Earn - Online Rewards</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>J.R. Earn</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <style>
 *{box-sizing:border-box}
-body{
- margin:0;font-family:Arial,sans-serif;
- background:#f3f6fc;color:#17233b;
-}
-header{
- background:#101d35;color:white;
- padding:20px;border-radius:0 0 22px 22px;
-}
-.brand{font-size:25px;font-weight:bold}
-.tag{color:#a9c7ff;font-size:13px;margin-top:6px}
-.container{padding:18px;max-width:650px;margin:auto}
-.hero{
- background:linear-gradient(135deg,#174a9c,#10254c);
- color:white;padding:24px;border-radius:18px;
- margin-top:18px;
-}
-.hero h1{font-size:27px;margin:0 0 10px}
-.hero p{color:#d5e5ff;line-height:1.5}
-.stats{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:18px}
-.card{
- background:white;padding:18px;border-radius:15px;
- box-shadow:0 3px 14px #182d4b12;
-}
-.number{font-size:25px;font-weight:bold;color:#1754a5;margin-top:8px}
-.section{margin-top:25px;font-size:20px;font-weight:bold}
-.task{margin-top:13px}
-.task p{color:#66758c;font-size:14px}
-button{
- background:#1763c5;color:white;border:0;
- padding:12px 18px;border-radius:9px;
- font-weight:bold;cursor:pointer;
-}
-button:disabled{background:#8997a9}
-footer{text-align:center;color:#8490a3;padding:30px;font-size:13px}
+body{margin:0;background:#f0f4ff;font-family:Arial,sans-serif;color:#17233d}
+header{background:#101c36;color:white;padding:25px}
+header h1{margin:0}
+main{max-width:450px;margin:35px auto;padding:20px}
+.card{background:white;padding:25px;border-radius:18px;box-shadow:0 5px 20px #0001}
+input,button{width:100%;padding:14px;margin:9px 0;border-radius:9px;font-size:16px}
+input{border:1px solid #ccc}
+button{border:0;background:#1765c1;color:white;font-weight:bold}
+button.secondary{background:#263653}
+#message{overflow-wrap:anywhere}
 </style>
 </head>
 <body>
 <header>
- <div class="brand">J.R. Earn</div>
- <div class="tag">Your Online Rewards Platform</div>
+<h1>J.R. Earn</h1>
+<p>Your Online Rewards Platform</p>
 </header>
+<main>
+<div class="card">
+<h2>Welcome to J.R. Earn!</h2>
+<p>Create your account or login.</p>
 
-<div class="container">
- <div class="hero">
-  <h1>Welcome to J.R. Earn!</h1>
-  <p>Complete sponsored tasks and earn rewards.
-  Start your online journey with us.</p>
-  <button onclick="document.getElementById('tasks').scrollIntoView({behavior:'smooth'})">Explore Tasks</button>
- </div>
-
- <div class="stats">
-  <div class="card">
-   <div>Your Balance</div>
-   <div class="number">৳0.00</div>
-  </div>
-  <div class="card">
-   <div>Completed Tasks</div>
-   <div class="number">0</div>
-  </div>
- </div>
-
- <div class="section" id="tasks">Available Tasks</div>
-
- <div class="card task">
-  <b>Sponsored Task 01</b>
-  <p>Sponsored campaign will appear here.</p>
-  <button disabled>Coming Soon</button>
- </div>
-
- <div class="card task">
-  <b>Sponsored Task 02</b>
-  <p>New tasks will be added by the admin.</p>
-  <button disabled>Coming Soon</button>
- </div>
-
- <div class="section">About J.R. Earn</div>
- <div class="card">
-  J.R. Earn is an online rewards platform.
-  Our goal is to provide genuine sponsored
-  opportunities to our members.
- </div>
+<div id="auth">
+<input id="email" type="email" placeholder="Email address">
+<input id="password" type="password" placeholder="Password (minimum 6 characters)">
+<button onclick="signup()">Create Account</button>
+<button class="secondary" onclick="login()">Login</button>
 </div>
 
-<footer>
- © 2026 J.R. Earn. All Rights Reserved.
-</footer>
+<div id="userArea" hidden>
+<h3 id="userEmail"></h3>
+<p>Your Balance: ৳0.00</p>
+<button onclick="logout()">Logout</button>
+</div>
+<p id="message"></p>
+</div>
+</main>
+
+<script>
+const SUPABASE_URL = "YOUR_PROJECT_URL";
+const SUPABASE_KEY = "YOUR_PUBLISHABLE_KEY";
+
+const db = supabase.createClient(
+  SUPABASE_URL,
+  SUPABASE_KEY
+);
+
+const msg = document.getElementById("message");
+
+async function signup(){
+ const email = document.getElementById("email").value.trim();
+ const password = document.getElementById("password").value;
+
+ if(!email || password.length < 6){
+  msg.textContent="Enter a valid email and password (6+ characters).";
+  return;
+ }
+
+ const {error} = await db.auth.signUp({email,password});
+ msg.textContent = error ? error.message :
+ "Registration submitted. Check your email for confirmation.";
+}
+
+async function login(){
+ const email = document.getElementById("email").value.trim();
+ const password = document.getElementById("password").value;
+
+ const {data,error} = await db.auth.signInWithPassword({email,password});
+
+ if(error){msg.textContent=error.message;return;}
+ msg.textContent="Login successful!";
+}
+
+async function logout(){
+ await db.auth.signOut();
+}
+
+async function updateUser(){
+ const {data} = await db.auth.getSession();
+ const session = data.session;
+ document.getElementById("auth").hidden=!!session;
+ document.getElementById("userArea").hidden=!session;
+ document.getElementById("userEmail").textContent=
+ session ? session.user.email : "";
+}
+
+db.auth.onAuthStateChange(()=>updateUser());
+updateUser();
+</script>
 </body>
 </html>
